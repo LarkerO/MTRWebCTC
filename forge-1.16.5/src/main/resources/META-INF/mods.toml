@@ -1,0 +1,12 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+
+[[mods]]
+modId="mtrwebctc"
+version="${version}"
+displayName="MTRWebCTC"
+authors="BG7QVU, LarkerO"
+description='''
+Web control panel and API addon for MTR 3.x.x
+'''

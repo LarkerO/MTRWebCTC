@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "mtrwebctc",
+  "version": "${version}",
+  "name": "MTRWebCTC",
+  "description": "Web control panel and API addon for MTR 3.x.x",
+  "authors": ["BG7QVU", "LarkerO"],
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.14.23",
+    "minecraft": "*"
+  }
+}

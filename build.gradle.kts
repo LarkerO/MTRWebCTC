@@ -1,27 +1,68 @@
 plugins {
-    base
+    id("dev.architectury.loom") version "1.6.422" apply false
+    id("base")
 }
 
+data class McTarget(
+    val minecraftVersion: String,
+    val forgeVersion: String,
+    val fabricLoaderVersion: String,
+    val fabricApiVersion: String,
+    val javaVersion: Int
+)
+
+enum class LoaderType { FABRIC, FORGE }
+
+data class LoaderProject(
+    val name: String,
+    val loader: LoaderType,
+    val target: McTarget
+)
+
+val supportedTargets = mapOf(
+    "1.16.5" to McTarget("1.16.5", "1.16.5-36.2.39", "0.14.23", "0.42.0+1.16", 8),
+    "1.18.2" to McTarget("1.18.2", "1.18.2-40.2.21", "0.14.23", "0.76.0+1.18.2", 17),
+    "1.20.1" to McTarget("1.20.1", "1.20.1-47.1.3", "0.15.10", "0.92.1+1.20.1", 17)
+)
+
+val loaderProjects = listOf(
+    LoaderProject("fabric-1.16.5", LoaderType.FABRIC, supportedTargets.getValue("1.16.5")),
+    LoaderProject("forge-1.16.5", LoaderType.FORGE, supportedTargets.getValue("1.16.5")),
+    LoaderProject("fabric-1.18.2", LoaderType.FABRIC, supportedTargets.getValue("1.18.2")),
+    LoaderProject("forge-1.18.2", LoaderType.FORGE, supportedTargets.getValue("1.18.2")),
+    LoaderProject("fabric-1.20.1", LoaderType.FABRIC, supportedTargets.getValue("1.20.1")),
+    LoaderProject("forge-1.20.1", LoaderType.FORGE, supportedTargets.getValue("1.20.1"))
+)
+
 allprojects {
-    group = "cn.bg7qvu.mtrwebctc"
-    version = "0.1.0-SNAPSHOT"
+    group = property("mavenGroup") as String
+    version = property("modVersion") as String
 
     repositories {
-        mavenCentral()
+        mavenLocal()
+        maven("https://maven.architectury.dev/")
         maven("https://maven.fabricmc.net/")
         maven("https://maven.minecraftforge.net/")
-        maven("https://maven.architectury.dev/")
-        maven("https://maven.shedaniel.me/")
-        maven("https://jitpack.io")
+        mavenCentral()
     }
 }
 
-val targetProjects = listOf(
-    ":fabric-1.16.5", ":forge-1.16.5",
-    ":fabric-1.18.2", ":forge-1.18.2",
-    ":fabric-1.20.1", ":forge-1.20.1"
-)
+subprojects {
+    tasks.withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+    }
+}
+
+val targetBuildTasks = supportedTargets.mapValues { (version, _) ->
+    tasks.register("buildTarget_${version.replace('.', '_')}") {
+        group = "build"
+        description = "Build Forge and Fabric variants for Minecraft $version"
+        dependsOn(loaderProjects.filter { it.target.minecraftVersion == version }.map { ":${it.name}:build" })
+    }
+}
 
 tasks.register("buildAllTargets") {
-    dependsOn(targetProjects.map { "$it:build" })
+    group = "build"
+    description = "Build every supported Minecraft/loader combination"
+    dependsOn(targetBuildTasks.values)
 }
